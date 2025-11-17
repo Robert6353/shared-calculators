@@ -223,8 +223,8 @@ function createPieChart() {
 
 function validateInput(inputElement, value, min, max) {
   if (isNaN(value) || value < min || value > max) {
-    inputElement.style.backgroundColor = "#ffebee";
-    inputElement.style.color = "#c62828";
+    inputElement.style.backgroundColor = "#B00020";
+    inputElement.style.color = "white";
     return false;
   } else {
     inputElement.style.backgroundColor = "white";
@@ -232,6 +232,11 @@ function validateInput(inputElement, value, min, max) {
     return true;
   }
 }
+
+const parseNumber = (element) => {
+  const parsed = parseFloat(element.value);
+  return Number.isFinite(parsed) ? parsed : NaN;
+};
 
 function updateIHTCalculation() {
   const elements = {
@@ -260,29 +265,29 @@ function updateIHTCalculation() {
   };
 
   const values = {
-    maritalStatus: elements.maritalStatus.value,
-    mainResidence: parseFloat(elements.mainResidence.value) || 0,
-    toDescendants: elements.toDescendants.value,
-    otherProperty: parseFloat(elements.otherProperty.value) || 0,
-    mortgage: parseFloat(elements.mortgage.value) || 0,
-    savings: parseFloat(elements.savings.value) || 0,
-    investments: parseFloat(elements.investments.value) || 0,
-    valuables: parseFloat(elements.valuables.value) || 0,
-    vehicles: parseFloat(elements.vehicles.value) || 0,
-    lifeInsurance: parseFloat(elements.lifeInsurance.value) || 0,
-    pensionLump: parseFloat(elements.pensionLump.value) || 0,
-    otherAssets: parseFloat(elements.otherAssets.value) || 0,
-    debts: parseFloat(elements.debts.value) || 0,
-    funeralCosts: parseFloat(elements.funeralCosts.value) || 0,
-    charityPercent: parseFloat(elements.charityPercent.value) || 0,
-    businessRelief: parseFloat(elements.businessRelief.value) || 0,
-    agriculturalRelief: parseFloat(elements.agriculturalRelief.value) || 0,
-    gifts_0_3: parseFloat(elements.gifts_0_3.value) || 0,
-    gifts_3_4: parseFloat(elements.gifts_3_4.value) || 0,
-    gifts_4_5: parseFloat(elements.gifts_4_5.value) || 0,
-    gifts_5_6: parseFloat(elements.gifts_5_6.value) || 0,
-    gifts_6_7: parseFloat(elements.gifts_6_7.value) || 0
-  };
+  maritalStatus: elements.maritalStatus.value,
+  mainResidence: parseNumber(elements.mainResidence),
+  toDescendants: elements.toDescendants.value,
+  otherProperty: parseNumber(elements.otherProperty),
+  mortgage: parseNumber(elements.mortgage),
+  savings: parseNumber(elements.savings),
+  investments: parseNumber(elements.investments),
+  valuables: parseNumber(elements.valuables),
+  vehicles: parseNumber(elements.vehicles),
+  lifeInsurance: parseNumber(elements.lifeInsurance),
+  pensionLump: parseNumber(elements.pensionLump),
+  otherAssets: parseNumber(elements.otherAssets),
+  debts: parseNumber(elements.debts),
+  funeralCosts: parseNumber(elements.funeralCosts),
+  charityPercent: parseNumber(elements.charityPercent),
+  businessRelief: parseNumber(elements.businessRelief),
+  agriculturalRelief: parseNumber(elements.agriculturalRelief),
+  gifts_0_3: parseNumber(elements.gifts_0_3),
+  gifts_3_4: parseNumber(elements.gifts_3_4),
+  gifts_4_5: parseNumber(elements.gifts_4_5),
+  gifts_5_6: parseNumber(elements.gifts_5_6),
+  gifts_6_7: parseNumber(elements.gifts_6_7)
+};
 
   // Validate numeric inputs
   const validInputs = Object.entries(elements).reduce((acc, [key, element]) => {
