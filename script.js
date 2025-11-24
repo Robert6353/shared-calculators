@@ -8,6 +8,16 @@ const POPUP_ID = 3311;
 let areaChart;
 let pieChart;
 let clickCount = 0;
+const {
+  byId,
+  hasSubmittedContactForm,
+  markContactFormSubmitted,
+  toggleBlurOverlay,
+  isElementorPopupAvailable,
+  formatCurrency,
+  validateInput,
+  attachPopupObservers,
+} = CalcShared;
 
 const TEXT = {
   areaChartTitle: 'Investment Growth Calculator',
@@ -22,56 +32,8 @@ const TEXT = {
   validationError: 'Please correct the highlighted inputs.',
 };
 
-const INPUT_IDS = [
-  'initial_investment',
-  'monthly_contribution',
-  'years',
-  'growth_rate',
-  'compounding_frequency',
-];
-
-const byId = (id) => document.getElementById(id);
-
-const hasSubmittedContactForm = () =>
-  localStorage.getItem('hasSubmittedContactForm') === 'true';
-
-const markContactFormSubmitted = () => {
-  localStorage.setItem('hasSubmittedContactForm', 'true');
-  toggleBlurOverlay();
-};
-
-const isElementorPopupAvailable = () =>
-  typeof elementorProFrontend !== 'undefined' &&
-  elementorProFrontend.modules?.popup;
-
-const debounce = (fn, delay = 200) => {
-  let timer;
-  return (...args) => {
-    clearTimeout(timer);
-    timer = setTimeout(() => fn(...args), delay);
-  };
-};
-
-const formatCurrency = (value) =>
-  `£${Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
 const formatDecimal = (value, digits = 2) =>
   Number(value).toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
-
-function toggleBlurOverlay() {
-  const isUnlocked = hasSubmittedContactForm();
-  document.querySelectorAll('.blur-container').forEach((container) => {
-    container.classList.toggle('blur-removed', isUnlocked);
-  });
-}
-
-function validateInput(element, value, min, max) {
-  const isValid = Number.isFinite(value) && value >= min && value <= max;
-  element.classList.toggle('calc-input--invalid', !isValid);
-  element.style.backgroundColor = isValid ? 'white' : '#B00020';
-  element.style.color = isValid ? 'black' : 'white';
-  return isValid;
-}
 
 function collectInvestmentInputs() {
   const elements = {
@@ -326,7 +288,7 @@ function handlePopupTrigger() {
 function updateRealValueAndAreaChart() {
   const inputs = collectInvestmentInputs();
   if (!inputs) {
-    setError('Please correct the highlighted inputs.');
+    setError(TEXT.validationError);
     return;
   }
 
@@ -350,26 +312,6 @@ function updateRealValueAndAreaChart() {
 
   toggleBlurOverlay();
   handlePopupTrigger();
-}
-
-function attachPopupObservers() {
-  const observer = new MutationObserver(() => {
-    const popupForm = document.querySelector('.elementor-popup form');
-    if (popupForm) {
-      popupForm.addEventListener('submit', () => {
-        markContactFormSubmitted();
-      });
-      observer.disconnect();
-    }
-  });
-
-  observer.observe(document.body, { childList: true, subtree: true });
-
-  window.addEventListener('message', (event) => {
-    if (event.data?.type === 'hsFormCallback' && event.data.eventName === 'onFormSubmitted') {
-      markContactFormSubmitted();
-    }
-  });
 }
 
 document.addEventListener('DOMContentLoaded', () => {

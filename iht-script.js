@@ -1,6 +1,16 @@
 const MONEY_LIMIT = 999999999;
 const MAX_CHARITY_PERCENT = 100;
 const POPUP_ID = 3311;
+const {
+  byId,
+  hasSubmittedContactForm,
+  markContactFormSubmitted,
+  toggleBlurOverlay,
+  isElementorPopupAvailable,
+  formatCurrency,
+  validateInput,
+  attachPopupObservers,
+} = CalcShared;
 const RNRB_TAPER_THRESHOLD = 2000000;
 const TAPER_RELIEF = {
   '3_4': 0.2,
@@ -52,41 +62,6 @@ const RESULT_FIELDS = [
 
 let estateChart = null;
 let clickCount = 0;
-
-const byId = (id) => document.getElementById(id);
-
-const hasSubmittedContactForm = () =>
-  localStorage.getItem('hasSubmittedContactForm') === 'true';
-
-const markContactFormSubmitted = () => {
-  localStorage.setItem('hasSubmittedContactForm', 'true');
-  toggleBlurOverlay();
-};
-
-const isElementorPopupAvailable = () =>
-  typeof elementorProFrontend !== 'undefined' &&
-  elementorProFrontend.modules?.popup;
-
-const formatCurrency = (value) =>
-  `£${Number(value).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-
-function toggleBlurOverlay() {
-  const unlocked = hasSubmittedContactForm();
-  document.querySelectorAll('.blur-container').forEach((container) => {
-    container.classList.toggle('blur-removed', unlocked);
-  });
-}
-
-function validateInput(element, value, min, max) {
-  const valid = Number.isFinite(value) && value >= min && value <= max;
-  element.classList.toggle('calc-input--invalid', !valid);
-  element.style.backgroundColor = valid ? 'white' : '#B00020';
-  element.style.color = valid ? 'black' : 'white';
-  return valid;
-}
 
 function collectElements() {
   return FIELD_CONFIG.reduce((map, field) => {
@@ -302,24 +277,6 @@ function updateIHTCalculation() {
   updateEstateChartData(result);
   toggleBlurOverlay();
   handlePopupTrigger();
-}
-
-function attachPopupObservers() {
-  const observer = new MutationObserver(() => {
-    const popupForm = document.querySelector('.elementor-popup form');
-    if (popupForm) {
-      popupForm.addEventListener('submit', markContactFormSubmitted);
-      observer.disconnect();
-    }
-  });
-
-  observer.observe(document.body, { childList: true, subtree: true });
-
-  window.addEventListener('message', (event) => {
-    if (event.data?.type === 'hsFormCallback' && event.data.eventName === 'onFormSubmitted') {
-      markContactFormSubmitted();
-    }
-  });
 }
 
 document.addEventListener('DOMContentLoaded', () => {

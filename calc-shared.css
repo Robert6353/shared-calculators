@@ -9,7 +9,6 @@ body {
   color: var(--calc-color-text-strong, #333333);
 }
 
-/* Card/box helpers (optional, not yet used but ready when you need them) */
 .calc-card {
   background: var(--calc-color-surface-light, #f9f9f9);
   border: 1px solid var(--calc-color-border-light, #cccccc);
@@ -78,7 +77,6 @@ body {
   color: var(--calc-color-heading, #2c3e50);
 }
 
-/* Blur utility — also mirrors your existing .blur-container */
 .calc-blur,
 .blur-container {
   filter: blur(var(--calc-blur-radius, 6px));
