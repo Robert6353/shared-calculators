@@ -1,375 +1,379 @@
-let finance = new Finance();
+const MAX_CURRENCY = 999999999;
+const MAX_YEARS = 50;
+const MIN_GROWTH = -30;
+const MAX_GROWTH = 30;
+const MONTHS_PER_YEAR = 12;
+const POPUP_ID = 3311;
+
+let areaChart;
+let pieChart;
+let clickCount = 0;
+
+const TEXT = {
+  areaChartTitle: 'Investment Growth Calculator',
+  datasetLabels: {
+    investmentValue: 'Investment Value',
+    totalInterest: 'Total Interest',
+    initialBalance: 'Initial Balance',
+    totalContributions: 'Total Contributions',
+  },
+  pieLabels: ['Initial Balance', 'Total Contributions', 'Total Interest'],
+  tableHeaders: ['Year', 'Future Value', 'Total Contributions', 'Total Interest'],
+  validationError: 'Please correct the highlighted inputs.',
+};
+
+const INPUT_IDS = [
+  'initial_investment',
+  'monthly_contribution',
+  'years',
+  'growth_rate',
+  'compounding_frequency',
+];
+
+const byId = (id) => document.getElementById(id);
+
+const hasSubmittedContactForm = () =>
+  localStorage.getItem('hasSubmittedContactForm') === 'true';
+
+const markContactFormSubmitted = () => {
+  localStorage.setItem('hasSubmittedContactForm', 'true');
+  toggleBlurOverlay();
+};
+
+const isElementorPopupAvailable = () =>
+  typeof elementorProFrontend !== 'undefined' &&
+  elementorProFrontend.modules?.popup;
+
+const debounce = (fn, delay = 200) => {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), delay);
+  };
+};
+
+const formatCurrency = (value) =>
+  `£${Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const formatDecimal = (value, digits = 2) =>
+  Number(value).toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 function toggleBlurOverlay() {
-  const blurContainers = document.querySelectorAll('.blur-container');
-  const isUnlocked = localStorage.getItem("hasSubmittedContactForm") === "true";
-
-  blurContainers.forEach(container => {
-    if (isUnlocked) {
-      container.classList.add('blur-removed');
-    } else {
-      container.classList.remove('blur-removed');
-    }
+  const isUnlocked = hasSubmittedContactForm();
+  document.querySelectorAll('.blur-container').forEach((container) => {
+    container.classList.toggle('blur-removed', isUnlocked);
   });
 }
 
-function calculateRealValue(initialInvestment, monthlyContribution, years, growthRate, compoundingFrequency) {
-  let investmentValue;
-  let totalInterest;
-  let investmentValueText;
-  let totalInterestText;
-  
-  if (compoundingFrequency === 'monthly') {
-    let months = years * 12;
-    let monthlyInt = growthRate / 12 / 100;
-  
-    let startInt = initialInvestment * Math.pow(1 + monthlyInt, months);
-    let contributions = monthlyContribution * ((Math.pow(1 + monthlyInt, months) - 1) / monthlyInt);
-  
-    investmentValue = startInt + contributions;
-    totalInterest = investmentValue - initialInvestment - (monthlyContribution * months);
-  } else {
-    let annualInt = growthRate / 100;
-    let annualContribution = monthlyContribution * 12;
-  
-    let startInt = initialInvestment * Math.pow(1 + annualInt, years);
-    let contributions = annualContribution * ((Math.pow(1 + annualInt, years) - 1) / annualInt);
-  
-    investmentValue = startInt + contributions;
-    totalInterest = investmentValue - initialInvestment - (annualContribution * years);
-  }
-
-  investmentValueText = investmentValue.toFixed(2);
-  totalInterestText = totalInterest.toFixed(2);
-
-  // Select the div where you want to display the investment value
-  let realValueElement = document.getElementById('real_value');
-  let totalInterestElement = document.getElementById('total_interest');
-
-  // Update the divs with the investment value and total interest
-  realValueElement.textContent = investmentValueText;
-  totalInterestElement.textContent = totalInterestText;
-
-  return {
-    investmentValue: investmentValue,
-    totalInterest: totalInterest
-  };
+function validateInput(element, value, min, max) {
+  const isValid = Number.isFinite(value) && value >= min && value <= max;
+  element.classList.toggle('calc-input--invalid', !isValid);
+  element.style.backgroundColor = isValid ? 'white' : '#B00020';
+  element.style.color = isValid ? 'black' : 'white';
+  return isValid;
 }
 
-function createAreaChart() {
-  const ctx = document.getElementById("area-chart").getContext("2d");
+function collectInvestmentInputs() {
+  const elements = {
+    initialInvestment: byId('initial_investment'),
+    monthlyContribution: byId('monthly_contribution'),
+    years: byId('years'),
+    growthRate: byId('growth_rate'),
+    compoundingFrequency: byId('compounding_frequency'),
+  };
 
-  const chart = new Chart(ctx, {
-    type: "line",
+  const values = {
+    initialInvestment: parseFloat(elements.initialInvestment.value),
+    monthlyContribution: parseFloat(elements.monthlyContribution.value),
+    years: parseInt(elements.years.value, 10),
+    growthRate: parseFloat(elements.growthRate.value),
+    compoundingFrequency: elements.compoundingFrequency.value,
+  };
+
+  const validity = [
+    validateInput(elements.initialInvestment, values.initialInvestment, 0, MAX_CURRENCY),
+    validateInput(elements.monthlyContribution, values.monthlyContribution, 0, MAX_CURRENCY),
+    validateInput(elements.years, values.years, 0, MAX_YEARS),
+    validateInput(elements.growthRate, values.growthRate, MIN_GROWTH, MAX_GROWTH),
+  ];
+
+  if (validity.every(Boolean)) {
+    return values;
+  }
+
+  return null;
+}
+
+function calculateInvestmentValue(initialInvestment, monthlyContribution, years, growthRate, frequency) {
+  if (!years) {
+    return {
+      investmentValue: initialInvestment,
+      totalInterest: 0,
+      totalContributions: 0,
+    };
+  }
+
+  const periods = frequency === 'monthly' ? years * MONTHS_PER_YEAR : years;
+  const contribution = frequency === 'monthly' ? monthlyContribution : monthlyContribution * MONTHS_PER_YEAR;
+
+  const ratePerPeriod =
+    growthRate === 0
+      ? 0
+      : frequency === 'monthly'
+      ? growthRate / (MONTHS_PER_YEAR * 100)
+      : growthRate / 100;
+
+  let investmentValue;
+  if (ratePerPeriod === 0) {
+    investmentValue = initialInvestment + contribution * periods;
+  } else {
+    const growthFactor = Math.pow(1 + ratePerPeriod, periods);
+    investmentValue = initialInvestment * growthFactor + contribution * ((growthFactor - 1) / ratePerPeriod);
+  }
+
+  const totalContributions = contribution * periods;
+  const totalInterest = investmentValue - initialInvestment - totalContributions;
+
+  return { investmentValue, totalInterest, totalContributions };
+}
+
+function buildProjection(initialInvestment, monthlyContribution, years, growthRate, frequency) {
+  return Array.from({ length: years + 1 }, (_, year) => {
+    const result = calculateInvestmentValue(initialInvestment, monthlyContribution, year, growthRate, frequency);
+    return {
+      year,
+      investmentValue: result.investmentValue,
+      totalInterest: result.totalInterest,
+      totalContributions: result.totalContributions,
+      balance: initialInvestment,
+    };
+  });
+}
+
+function renderSummary({ investmentValue, totalInterest }) {
+  byId('real_value').textContent = formatDecimal(investmentValue);
+  byId('total_interest').textContent = formatDecimal(totalInterest);
+}
+
+function renderProjectionTable(projection) {
+  const target = byId('details_table');
+  target.innerHTML = '';
+
+  const table = document.createElement('table');
+  const head = document.createElement('thead');
+  const body = document.createElement('tbody');
+
+  head.innerHTML = `
+    <tr>
+      <th>Year</th>
+      <th>Future Value</th>
+      <th>Total Contributions</th>
+      <th>Total Interest</th>
+    </tr>
+  `;
+
+  projection.forEach((row) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${row.year}</td>
+      <td>${formatCurrency(row.investmentValue)}</td>
+      <td>${formatCurrency(row.totalContributions)}</td>
+      <td>${formatCurrency(row.totalInterest)}</td>
+    `;
+    body.appendChild(tr);
+  });
+
+  table.appendChild(head);
+  table.appendChild(body);
+  target.appendChild(table);
+}
+
+function ensureAreaChart() {
+  if (areaChart) return areaChart;
+  const ctx = byId('area-chart').getContext('2d');
+  areaChart = new Chart(ctx, {
+    type: 'line',
     data: {
       labels: [],
       datasets: [
         {
-          label: "Investment Value",
-          data: [], // This will be filled with investmentValue data
-          backgroundColor: "rgba(75, 192, 192, 0.2)",
-          borderColor: "rgba(75, 192, 192, 1)",
+          label: 'Investment Value',
+          data: [],
+          backgroundColor: 'rgba(75, 192, 192, 0.2)',
+          borderColor: 'rgba(75, 192, 192, 1)',
           borderWidth: 1,
           tension: 0.2,
-          pointStyle: 'circle', // Change point style
-          pointRadius: 5,
+          pointStyle: 'circle',
+          pointRadius: 3,
         },
         {
-          label: "Total Interest",
-          data: [], // This will be filled with totalInterest data
-          backgroundColor: "rgba(153, 102, 255, 0.2)",
-          borderColor: "rgba(153, 102, 255, 1)",
+          label: 'Total Interest',
+          data: [],
+          backgroundColor: 'rgba(153, 102, 255, 0.2)',
+          borderColor: 'rgba(153, 102, 255, 1)',
           borderWidth: 1,
           tension: 0.2,
-          pointStyle: 'circle', // Change point style
-          pointRadius: 5,
+          pointStyle: 'circle',
+          pointRadius: 3,
         },
         {
-          label: "Balance",
-          data: [], // This will be filled with initial investment data
-          backgroundColor: "#FF6384",
-          borderColor: "#FF6384",
+          label: 'Initial Balance',
+          data: [],
+          backgroundColor: '#FF6384',
+          borderColor: '#FF6384',
           borderWidth: 1,
           tension: 0.2,
-          pointStyle: 'circle', // Change point style
-          pointRadius: 5,
+          pointStyle: 'circle',
+          pointRadius: 3,
         },
         {
-          label: "Total Contributions",
-          data: [], // This will be filled with total contributions data
-          backgroundColor: "#4BC0C0",
-          borderColor: "#4BC0C0",
+          label: 'Total Contributions',
+          data: [],
+          backgroundColor: '#4BC0C0',
+          borderColor: '#4BC0C0',
           borderWidth: 1,
           tension: 0.2,
-          pointStyle: 'circle', // Change point style
-          pointRadius: 5,
-        }
-      ]
+          pointStyle: 'circle',
+          pointRadius: 3,
+        },
+      ],
     },
     options: {
       plugins: {
         title: {
           display: true,
           text: 'Investment Growth Calculator',
-          font: {
-            size: 18,
-            weight: 'bold',
-          },
-          padding: 10
+          font: { size: 18, weight: 'bold' },
+          padding: 10,
         },
         tooltip: {
           enabled: true,
           backgroundColor: 'rgba(0,0,0,0.7)',
           titleFont: { size: 14, weight: 'bold' },
           bodyFont: { size: 12 },
-          displayColors: false
-        }
+          displayColors: false,
+          callbacks: {
+            label: (context) => `${context.dataset.label}: ${formatCurrency(context.parsed.y)}`,
+          },
+        },
       },
       scales: {
         y: {
           beginAtZero: true,
-          grid: {
-            color: 'rgba(0, 0, 0, 0.1)',
-            lineWidth: 1
+          ticks: {
+            callback: (value) => formatCurrency(value),
           },
         },
-        x: {
-          grid: {
-            color: 'rgba(0, 0, 0, 0.1)',
-            lineWidth: 1
-          },
-        }
       },
     },
   });
-
-  return chart;
+  return areaChart;
 }
 
-let pieChart; // Declare a global variable to hold the pie chart
-
-function createPieChart(initialInvestment, totalContributions, totalInterest) {
-  const ctx = document.getElementById('pieChart').getContext('2d');
-
-  // If a pie chart already exists, destroy it
-  if (pieChart) {
-    pieChart.destroy();
-  }
-
-  // Create a new pie chart
-  pieChart = new Chart(ctx, {
-    type: 'pie',
-    data: {
-      labels: ['Balance', 'Total Contributions', 'Total Interest'],
-      datasets: [{
-        data: [initialInvestment, totalContributions, totalInterest],
-        backgroundColor: ['#FF6384', '#36A2EB', 'rgba(153, 102, 255, 0.2)'],
-        hoverBackgroundColor: ['#FF6384', '#36A2EB', 'rgba(153, 102, 255, 1)']
-      }]
-    },
-    options: {
-      responsive: true,
-      title: {
-        display: true,
-        text: 'Investment Breakdown'
-      }
-    }
-  });
-}
-
-function generateTable(valuesPerYear) {
-  // Get the div where the table will be displayed
-  let tableDiv = document.getElementById('details_table');
-	
-  tableDiv.innerHTML = ''; // <--- Add this line
-
-  // Create the table
-  let table = document.createElement('table');
-
-  // Create the table header
-  let thead = document.createElement('thead');
-  let headerRow = document.createElement('tr');
-  let headers = ['Years', 'Future Value', 'Total Contributions', 'Total Interest'];
-  for (let header of headers) {
-    let th = document.createElement('th');
-    th.textContent = header;
-    headerRow.appendChild(th);
-  }
-  thead.appendChild(headerRow);
-  table.appendChild(thead);
-
-  // Create the table body
-  let tbody = document.createElement('tbody');
-  for (let i = 0; i < valuesPerYear.length; i++) {
-    let row = document.createElement('tr');
-
-    // Get the values for this year
-    let futureValue = valuesPerYear[i].investmentValue;
-    let totalContributions = valuesPerYear[i].balance;
-    let totalInterest = valuesPerYear[i].totalInterest;
-
-    // Add the values to the row
-    let values = [i, futureValue, totalContributions, totalInterest];
-    for (let value of values) {
-      let td = document.createElement('td');
-      td.textContent = value;
-      row.appendChild(td);
-    }
-
-    tbody.appendChild(row);
-  }
-  table.appendChild(tbody);
-
-  // Add the table to the div
-  tableDiv.appendChild(table);
-}
-
-// Validate the input of the calculation, much improved
-function validateInput(inputElement, value, min, max) {
-  if (isNaN(value) || value < min || value > max) {
-    inputElement.style.backgroundColor = "#B00020";
-    inputElement.style.color = "white";
-    return false;
-  } else {
-    inputElement.style.backgroundColor = "white";
-    inputElement.style.color = "black";
-    return true;
-  }
-}
-
-function instanceInpute() {
-  const elements = {
-    initialInvestment: document.getElementById("initial_investment"),
-    monthlyContribution: document.getElementById("monthly_contribution"),
-    years: document.getElementById("years"),
-    growthRate: document.getElementById("growth_rate"),
-    compoundingFrequency: document.getElementById("compounding_frequency"),
-  };
-
-  const values = {
-    initialInvestment: parseFloat(elements.initialInvestment.value),
-    monthlyContribution: parseFloat(elements.monthlyContribution.value),
-    years: parseFloat(elements.years.value),
-    growthRate: parseFloat(elements.growthRate.value),
-    compoundingFrequency: elements.compoundingFrequency.value,
-  };
-
-  const validInputs = {
-    initialInvestment: validateInput(elements.initialInvestment, values.initialInvestment, 0, 999999999),
-    monthlyContribution: validateInput(elements.monthlyContribution, values.monthlyContribution, 0, 999999999),
-    years: validateInput(elements.years, values.years, 0, 50),
-    growthRate: validateInput(elements.growthRate, values.growthRate, -30, 30),
-  };
-
-  if (!validInputs.initialInvestment || !validInputs.monthlyContribution || !validInputs.years || !validInputs.growthRate) {
-    return;
-  }
-
-  return [values.initialInvestment, values.monthlyContribution, values.years, values.growthRate, values.compoundingFrequency];
-}
-
-function realValue(initialInvestment, monthlyContribution, years, growthRate, compoundingFrequency) {
-  const valuesPerYear = Array.from({ length: years + 1 }, (_, i) => {
-    const yearlyResult = calculateRealValue(initialInvestment, monthlyContribution, i, growthRate, compoundingFrequency);
-    return {
-      investmentValue: yearlyResult.investmentValue.toFixed(2),
-      totalInterest: yearlyResult.totalInterest.toFixed(2),
-      balance: initialInvestment.toFixed(2), // Add initial investment to the data
-    };
-  });
-
-  // Generate the details table
-  generateTable(valuesPerYear);
-
-  // Calculate the total contributions
-  let totalContributions = monthlyContribution * years * 12;
-
-  // Update the area chart
-  updateAreaChart(areaChart, years, valuesPerYear, totalContributions, monthlyContribution);
-
-  // Calculate the total interest earned
-  let totalInterest = valuesPerYear[years].totalInterest;
-
-  // Create the pie chart
-  createPieChart(initialInvestment, totalContributions, totalInterest);
-	
-	toggleBlurOverlay();
-}
-
-function updateAreaChart(chart, years, valuesPerYear, totalContributions, monthlyContribution) {
-  chart.data.labels = Array.from({ length: years + 1 }, (_, i) => i);
-  chart.data.datasets[0].data = valuesPerYear.map(value => value.investmentValue);
-  chart.data.datasets[1].data = valuesPerYear.map(value => value.totalInterest);
-  chart.data.datasets[2].data = valuesPerYear.map(value => value.balance); // Add initial investment data to the new dataset
-  chart.data.datasets[3].data = Array.from({ length: years + 1 }, (_, i) => (monthlyContribution * i * 12).toFixed(2)); // Add total contributions data
+function updateAreaChartData(projection, monthlyContribution) {
+  const chart = ensureAreaChart();
+  chart.data.labels = projection.map((point) => point.year);
+  chart.data.datasets[0].data = projection.map((point) => point.investmentValue);
+  chart.data.datasets[1].data = projection.map((point) => point.totalInterest);
+  chart.data.datasets[2].data = projection.map(() => projection[0].balance);
+  chart.data.datasets[3].data = projection.map((point) => monthlyContribution * point.year * MONTHS_PER_YEAR);
   chart.update();
 }
 
-function updateRealValueAndAreaChart() {
-  const inputs = instanceInpute();
-  if (!inputs) return;
+function updatePieChart(initialInvestment, totalContributions, totalInterest) {
+  const ctx = byId('pieChart').getContext('2d');
+  if (pieChart) {
+    pieChart.destroy();
+  }
+  pieChart = new Chart(ctx, {
+    type: 'pie',
+    data: {
+      labels: ['Initial Balance', 'Total Contributions', 'Total Interest'],
+      datasets: [
+        {
+          data: [initialInvestment, totalContributions, totalInterest],
+          backgroundColor: ['#FF6384', '#36A2EB', 'rgba(153, 102, 255, 0.2)'],
+          hoverBackgroundColor: ['#FF6384', '#36A2EB', 'rgba(153, 102, 255, 1)'],
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+    },
+  });
+}
 
-  const [initialInvestment, monthly_contribution, years, growthRate, compoundingFrequency] = inputs;
+function setError(message) {
+  const errorBox = byId('error-message');
+  errorBox.textContent = message || '';
+  errorBox.style.display = message ? 'block' : 'none';
+}
 
-  realValue(initialInvestment, monthly_contribution, years, growthRate, compoundingFrequency);
-
-  // Don't trigger popup if already submitted
-  if (localStorage.getItem("hasSubmittedContactForm") === "true") {
+function handlePopupTrigger() {
+  if (hasSubmittedContactForm()) {
     return;
   }
 
-  clickCount++;
+  clickCount += 1;
+  if (clickCount !== 4) return;
 
-  if (clickCount === 4) {
-    clickCount = 0;
-    elementorProFrontend.modules.popup.showPopup({ id: 3311 }); // Your popup ID
+  clickCount = 0;
+  if (typeof elementorProFrontend !== 'undefined' && elementorProFrontend.modules?.popup) {
+    elementorProFrontend.modules.popup.showPopup({ id: POPUP_ID });
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+function updateRealValueAndAreaChart() {
+  const inputs = collectInvestmentInputs();
+  if (!inputs) {
+    setError('Please correct the highlighted inputs.');
+    return;
+  }
+
+  setError('');
+  const projection = buildProjection(
+    inputs.initialInvestment,
+    inputs.monthlyContribution,
+    inputs.years,
+    inputs.growthRate,
+    inputs.compoundingFrequency
+  );
+
+  const finalYear = projection[projection.length - 1];
+  renderSummary({
+    investmentValue: finalYear.investmentValue,
+    totalInterest: finalYear.totalInterest,
+  });
+  renderProjectionTable(projection);
+  updateAreaChartData(projection, inputs.monthlyContribution);
+  updatePieChart(inputs.initialInvestment, finalYear.totalContributions, finalYear.totalInterest);
+
+  toggleBlurOverlay();
+  handlePopupTrigger();
+}
+
+function attachPopupObservers() {
   const observer = new MutationObserver(() => {
-    const popupForm = document.querySelector('.elementor-popup form'); // Update selector if needed
+    const popupForm = document.querySelector('.elementor-popup form');
     if (popupForm) {
       popupForm.addEventListener('submit', () => {
-        localStorage.setItem("hasSubmittedContactForm", "true");
+        markContactFormSubmitted();
       });
-      observer.disconnect(); // Only attach once
+      observer.disconnect();
     }
   });
 
   observer.observe(document.body, { childList: true, subtree: true });
-});
 
-document.addEventListener('DOMContentLoaded', function () {
-  // Hook into HubSpot form submission
-  window.addEventListener('message', function (event) {
-    if (
-      event.data.type === 'hsFormCallback' &&
-      event.data.eventName === 'onFormSubmitted'
-    ) {
-      // Optional: Only act on specific form GUID or ID
-      console.log("HubSpot form was submitted!");
-      localStorage.setItem("hasSubmittedContactForm", "true");
+  window.addEventListener('message', (event) => {
+    if (event.data?.type === 'hsFormCallback' && event.data.eventName === 'onFormSubmitted') {
+      markContactFormSubmitted();
     }
   });
-});
-
-
-const areaChart = createAreaChart();
-
-function addInputEventListener(elementId, callback) {
-  document.getElementById(elementId).addEventListener("input", callback);
 }
 
-// addInputEventListener("initial_investment", updateRealValueAndAreaChart);
-// addInputEventListener("monthly_contribution", updateRealValueAndAreaChart);
-// addInputEventListener("years", updateRealValueAndAreaChart);
-// addInputEventListener("growth_rate", updateRealValueAndAreaChart);
-// addInputEventListener("compounding_frequency", updateRealValueAndAreaChart);
-
-let clickCount = 0; // Initialize click counter
-
-// Initialize the real value and area chart on page load
-updateRealValueAndAreaChart();
-
-
+document.addEventListener('DOMContentLoaded', () => {
+  clickCount = 0;
+  attachPopupObservers();
+  updateRealValueAndAreaChart();
+});

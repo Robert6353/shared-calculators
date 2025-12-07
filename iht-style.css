@@ -1,21 +1,8 @@
-html, body {
-  height: 100%;
-  width: 100%;
-}
-
 .iht-calculator {
   max-width: 800px;
   margin: 0 auto;
   padding: 20px;
   font-family: Helvetica, sans-serif;
-}
-
-.form-section {
-  background-color: #f5f5f5;
-  padding: 20px;
-  margin-bottom: 20px;
-  border-radius: 5px;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
 .form-section h2 {
@@ -25,34 +12,6 @@ html, body {
   margin-bottom: 20px;
   padding-bottom: 10px;
   border-bottom: 2px solid #3498db;
-}
-
-label {
-  display: block;
-  margin: 10px 0 5px;
-  color: #555;
-}
-
-input, select {
-  width: 100%;
-  padding: 8px;
-  margin-bottom: 10px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  box-sizing: border-box;
-}
-
-input:focus, select:focus {
-  border-color: #4CAF50;
-  outline: none;
-}
-
-.result-section {
-  background-color: #fff;
-  padding: 20px;
-  margin-bottom: 20px;
-  border-radius: 5px;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
 .result-section h2 {
@@ -83,14 +42,6 @@ input:focus, select:focus {
   color: #333;
 }
 
-.chart-section {
-  background-color: #fff;
-  padding: 20px;
-  margin-top: 20px;
-  border-radius: 5px;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-}
-
 .chart-section h2 {
   color: #2c3e50;
   font-size: 1.2em;
@@ -112,43 +63,6 @@ input:focus, select:focus {
   font-style: italic;
 }
 
-#error-message {
-  background-color: #ffebee;
-  color: #c62828;
-  padding: 10px;
-  margin: 10px 0;
-  border-radius: 4px;
-  display: none;
-}
-
-.iht-calculator button,
-.elementor .iht-calculator button {
-    width: 100%;
-    padding: 12px;
-    background-color: #3498db !important;
-    color: white !important;
-    border: none !important;
-    border-radius: 4px !important;
-    cursor: pointer;
-    font-size: 16px !important;
-    font-weight: bold !important;
-    transition: background-color 0.3s ease;
-    margin-top: 20px;
-    line-height: 1.5 !important;
-    text-transform: none !important;
-}
-
-.iht-calculator button:hover,
-.elementor .iht-calculator button:hover {
-    background-color: #2980b9 !important;
-}
-
-.iht-calculator button:focus,
-.elementor .iht-calculator button:focus {
-    outline: none;
-    box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.3) !important;
-}
-
 @media (max-width: 600px) {
   .iht-calculator {
     padding: 10px;
@@ -159,11 +73,3 @@ input:focus, select:focus {
   }
 }
 
-.blur-container {
-  filter: blur(6px);
-  transition: filter 0.3s ease;
-}
-
-.blur-container.blur-removed {
-  filter: none !important;
-}
